@@ -4,6 +4,20 @@ This repository contains a Docker-ready collection of paperlesspaper Open Integr
 
 The structure is based on the official [paperlesspaper Open Integration overview](https://docs.paperlesspaper.de/open-integration/overview). That documentation defines the core contract this repo follows: a public `config.json`, a deterministic `render.html` surface for screenshot generation, optional `settings.html`, and loading markers that let paperlesspaper wait until async content is ready.
 
+## Changes in this fork
+
+These changes were implemented with the help of GitHub Copilot.
+
+- **[Google Calendar](applications/google-calendar/README.md#icons-and-images)**
+  - Choose OpenMoji or standard icons for medical appointments, birthdays and memorial dates.
+  - Automatic recognition, manual icon shortcodes and fallback colors are supported; Google event or calendar colors take priority.
+  - Added focused tests for calendar icons.
+- **[Waste Collection Schedule](applications/waste-collection-schedule/README.md)**
+  - Choose between the original table and vertically arranged waste bins. The table row limit applies only to the table.
+  - Bins show the next date per waste type, sorted by date, with a configurable search horizon.
+  - Added problem waste recognition and a black-background option. The bin view uses localized labels and a dark yellow recycling bin.
+  - Added focused tests for waste collection views.
+
 ## Quick Start
 
 Install dependencies and start the local provider:

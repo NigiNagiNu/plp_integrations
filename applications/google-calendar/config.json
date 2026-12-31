@@ -23,6 +23,7 @@
     "highlightScale": 1.35,
     "showLocation": true,
     "showEventIcons": true,
+    "eventIconSet": "openmoji",
     "showEventImages": false,
     "eventImageSource": "automatic",
     "showDaySummary": false,
@@ -182,6 +183,20 @@
         "type": "boolean",
         "title": "Show event icons",
         "default": true
+      },
+      "eventIconSet": {
+        "type": "string",
+        "title": "Event icon set",
+        "description": "Choose OpenMoji replacements for medical, birthday and headstone icons, or the standard icons. Other event icons are unchanged. Requires Show event icons.",
+        "enum": [
+          "openmoji",
+          "iconoir"
+        ],
+        "enumNames": [
+          "OpenMoji",
+          "Standard (Iconoir)"
+        ],
+        "default": "openmoji"
       },
       "showEventImages": {
         "type": "boolean",

@@ -4,6 +4,9 @@ Shows upcoming waste collection dates on a paperlesspaper display.
 
 The integration is inspired by `mampfes/hacs_waste_collection_schedule`: it can use a municipality or service-provider ICS/iCal calendar, or generate dates from manually configured static and recurring rules.
 
+The upcoming panel can show either a table of pickup dates or bins in a vertical list with the next date for each distinct waste type, ordered by collection date. Names differing only in capitalization are treated as the same type.
+Paper, organic, recycling, residual, bulky and problem waste use short localized labels; other types retain their calendar names. E-paper output uses error diffusion for the whole screen to approximate the dark yellow recycling bin.
+
 ## Links
 
 - [Demo](https://integrations.paperlesspaper.de/waste-collection-schedule/run)
@@ -38,9 +41,12 @@ The API also understands simple ICS recurrence rules such as `FREQ`, `INTERVAL`,
 - `sourceMode`: `manual`, `ics`, or `auto`. Auto uses the ICS URL when available and falls back to manual rules if the request fails.
 - `includeTypes` / `excludeTypes`: optional comma-separated filters.
 - `excludedDates`: remove dates with `YYYY-MM-DD` or `YYYY-MM-DD | Type`.
-- `daysAhead`: how far into the future to search.
-- `limit`: maximum grouped dates shown in the upcoming list.
+- `daysAhead`: how far into the future to search for the next pickup and week strip.
+- `typeDaysAhead`: search horizon for the next pickup of each waste type, from 1 to 370 days (default: 365). Types with no pickup in that period are not shown.
+- `upcomingView`: `bins` (default) or `table`. The table uses `daysAhead`; the bins use `typeDaysAhead`.
+- `limit`: maximum number of pickup-date rows in the table (1–20); does not limit bins.
 - `locale` and `timeZone`: date formatting and "today" calculation.
+- `invertColors`: use a black background with white text and colored category markers. When disabled, the selected global theme remains in effect.
 
 Local manifest URL:
 

@@ -17,9 +17,12 @@
     "includeTypes": "",
     "excludeTypes": "",
     "daysAhead": 45,
+    "typeDaysAhead": 365,
+    "upcomingView": "bins",
     "limit": 8,
     "locale": "en-US",
     "timeZone": "Europe/Berlin",
+    "invertColors": false,
     "showWeekStrip": true,
     "showSource": true
   },
@@ -127,11 +130,37 @@
       "daysAhead": {
         "type": "number",
         "title": "Days ahead",
+        "description": "Search horizon for the next pickup, table and week strip.",
         "default": 45
       },
-      "limit": {
+      "typeDaysAhead": {
         "type": "number",
-        "title": "Maximum rows",
+        "title": "Days ahead for each waste type",
+        "description": "How far ahead to find the next collection for each waste type in the bin view (1–370 days).",
+        "minimum": 1,
+        "maximum": 370,
+        "default": 365
+      },
+      "upcomingView": {
+        "type": "string",
+        "title": "Upcoming display",
+        "description": "Choose a table of upcoming pickup dates or the next pickup for each waste type as bins.",
+        "enum": [
+          "bins",
+          "table"
+        ],
+        "enumNames": [
+          "Waste bins",
+          "Table"
+        ],
+        "default": "bins"
+      },
+      "limit": {
+        "type": "integer",
+        "title": "Maximum table rows",
+        "description": "Maximum number of pickup dates in the table. Does not limit waste bins.",
+        "minimum": 1,
+        "maximum": 20,
         "default": 8
       },
       "locale": {
@@ -144,6 +173,12 @@
         "format": "timezone",
         "title": "Time zone",
         "default": "Europe/Berlin"
+      },
+      "invertColors": {
+        "type": "boolean",
+        "title": "Black background",
+        "description": "Use a black background and white text instead of the selected theme.",
+        "default": false
       },
       "showWeekStrip": {
         "type": "boolean",

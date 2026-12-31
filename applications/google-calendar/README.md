@@ -37,6 +37,18 @@ For backward compatibility, the shared settings normalizer accepts `language` as
 
 Titles or descriptions can contain `[icon:name]`. The adapter removes the marker and maps common aliases such as `meeting`, `medical`, and `work` to Iconoir. Provider HTML is never sent to the common renderer.
 
+`eventIconSet` selects `openmoji` (default) or `iconoir` (standard). This affects only the medical, birthday and headstone icons; other icons are unchanged. In the standard set, the headstone uses a simple outline.
+
+With OpenMoji selected, the `healthcare` icon uses the colored [OpenMoji medical symbol](https://openmoji.org/library/emoji-2695/), and `birthday-cake` uses the [wrapped gift](https://openmoji.org/library/emoji-1F381/). This applies to automatically recognized titles and aliases such as `[icon:medical]` and `[icon:birthday]`. If an image cannot load, its original icon remains visible. These integration-specific replacements rely on the shared renderer's `data-icon` markup.
+
+When automatic icons are enabled, titles containing the standalone words `Todestag` or `Gedenktag` use the headstone icon (the [OpenMoji headstone](https://openmoji.org/library/emoji-1FAA6/) when selected). It can also be selected manually with `[icon:headstone]` in the title or description; manual tokens take priority over automatic suggestions. If the image cannot load, a simple headstone outline remains visible.
+
+When event icons are shown, events without a usable Google event or calendar color use red for the healthcare icon, dark yellow for the birthday icon and gray for the headstone icon. Existing Google colors take priority. The fallback applies only in views that display individual event icons. E-paper output uses error diffusion for the whole calendar to approximate dark yellow and gray with the Spectra 6 palette.
+
+On the dark theme, all three OpenMoji icons use a white outline instead of a white background.
+
+All three icons are from [OpenMoji 15.1.0](https://github.com/hfg-gmuend/openmoji/tree/15.1.0), designed by OpenMoji and licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The original SVGs are unmodified.
+
 When **Show event images** is enabled, **Event image sources → Automatic** tries these sources in order:
 
 1. An explicit host-provided `imageUrl`, then `extendedProperties.private.ppImageUrl` or `extendedProperties.shared.ppImageUrl`.
@@ -68,6 +80,7 @@ Verification:
 
 ```sh
 node --test tests/calendar-event-images.test.mjs tests/calendar-colors.test.mjs
+CALENDAR_BROWSER_TESTS=1 CHROME_BIN=/path/to/chrome node --test tests/google-calendar-openmoji.test.mjs
 PORT=3380 npm start
 # In another terminal, with the Playwright CLI skill installed:
 ~/.codex/skills/playwright/scripts/playwright_cli.sh --session event-images open http://127.0.0.1:3380/google-calendar/render.html

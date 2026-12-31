@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="paperless:epd-optimize" content='{"intent":"readable"}' />
+    <meta name="paperless:epd-optimize" content='{"intent":"readable","palette":"spectra6OriginalPalette","canvasDitherOptions":{"ditheringType":"errorDiffusion"}}' />
     <title>Waste Collection Schedule</title>
     <link rel="stylesheet" href="/assets/paperless.css" />
     <script src="/assets/paperless.iife.js"></script>
@@ -176,12 +176,47 @@
       }
 
       .category-bulky,
-      .category-hazard {
+      .category-hazard,
+      .category-problem {
         color: #c23b2f;
       }
 
       .category-default {
         color: var(--pp-accent);
+      }
+
+      body.dark .category-organic,
+      body.dark .category-paper,
+      body.dark .category-recycling,
+      body.dark .category-glass,
+      body.dark .category-bulky,
+      body.dark .category-hazard,
+      body.dark .category-problem {
+        color: var(--pp-fg);
+      }
+
+      body.dark .category-organic,
+      body.dark .category-glass {
+        --waste-category-color: var(--pp-green);
+      }
+
+      body.dark .category-paper {
+        --waste-category-color: var(--pp-blue);
+      }
+
+      body.dark .category-recycling {
+        --waste-category-color: var(--pp-yellow);
+      }
+
+      body.dark .category-bulky,
+      body.dark .category-hazard,
+      body.dark .category-problem {
+        --waste-category-color: var(--pp-red);
+      }
+
+      body.dark :is(.type-dot, .row-dot, .mini-dot) {
+        background: var(--waste-category-color, currentColor);
+        border-color: var(--pp-white);
       }
 
       .note-line {
@@ -203,12 +238,18 @@
       .upcoming-list {
         min-height: 0;
         display: grid;
+        grid-template-columns: minmax(0, 1fr);
         grid-auto-rows: minmax(0, 1fr);
+        gap: 4px;
         margin: 0;
         padding: 0;
+        list-style: none;
+      }
+
+      .upcoming-list.is-table {
+        gap: 0;
         border-top: 2px solid var(--pp-border);
         border-bottom: 2px solid var(--pp-border);
-        list-style: none;
       }
 
       .upcoming-row {
@@ -285,6 +326,84 @@
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
+      }
+
+      .bin-card {
+        min-width: 0;
+        min-height: 0;
+        display: grid;
+        grid-template-columns: minmax(0, 76px) minmax(0, 1fr);
+        align-items: center;
+        gap: 12px;
+        padding: 2px 8px;
+        border: 2px solid var(--pp-border);
+        color: var(--pp-fg);
+        text-align: left;
+      }
+
+      .bin-icon {
+        width: 100%;
+        max-width: 76px;
+        height: 100%;
+        min-height: 0;
+        max-height: 100px;
+        color: var(--pp-fg);
+        --bin-outline: var(--pp-black);
+      }
+
+      body.dark .bin-icon { --bin-outline: var(--pp-white); }
+
+      .bin-card.category-paper {
+        --bin-color: var(--pp-blue);
+      }
+      .bin-card.category-organic,
+      .bin-card.category-glass {
+        --bin-color: var(--pp-green);
+      }
+      .bin-card.category-recycling {
+        --bin-color: #999900;
+      }
+      .bin-card.category-bulky,
+      .bin-card.category-hazard,
+      .bin-card.category-problem {
+        --bin-color: var(--pp-red);
+      }
+      .bin-card.category-residual {
+        --bin-color: var(--pp-black);
+      }
+      .bin-card.category-default {
+        --bin-color: var(--pp-card);
+      }
+
+      .bin-details {
+        display: grid;
+        gap: 4px;
+        min-width: 0;
+      }
+
+      .bin-type {
+        min-width: 0;
+        max-width: 100%;
+        overflow: hidden;
+        color: var(--pp-fg);
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: 1rem;
+        line-height: 1.1;
+        font-weight: 830;
+      }
+
+      .bin-date {
+        color: var(--pp-fg);
+        font-size: 1.1rem;
+        line-height: 1;
+        font-weight: 850;
+      }
+
+      .bin-empty {
+        grid-column: 1 / -1;
+        color: var(--pp-fg);
+        font-weight: 780;
       }
 
       .week-panel {
@@ -446,7 +565,7 @@
           font-size: 0.76rem;
         }
 
-        .upcoming-list {
+        .upcoming-list.is-table {
           border-width: 1px;
         }
 
@@ -461,15 +580,23 @@
           padding-left: 7px;
         }
 
-        .row-day,
-        .waste-footer,
-        .waste-meta {
+        .row-day {
           font-size: 0.62rem;
         }
 
         .row-date-text,
         .row-type {
           font-size: 0.78rem;
+        }
+
+        .waste-footer,
+        .waste-meta {
+          font-size: 0.62rem;
+        }
+
+        .bin-type,
+        .bin-date {
+          font-size: 0.85rem;
         }
 
         .week-day {
@@ -519,7 +646,7 @@
         </article>
 
         <article class="side-panel">
-          <p class="section-label" data-i18n="upcoming">Upcoming</p>
+          <p class="section-label" id="upcoming-label" data-i18n="nextByType">Next by waste type</p>
           <ul class="upcoming-list" id="upcoming-list"></ul>
         </article>
       </section>
@@ -556,6 +683,13 @@
           inDays: "In {days} days",
           overdue: "{days} days ago",
           upcoming: "Upcoming",
+          nextByType: "Next by waste type",
+          binPaper: "Paper",
+          binOrganic: "Organic",
+          binRecycling: "Recycling",
+          binResidual: "Residual",
+          binBulky: "Bulky waste",
+          binProblem: "Problem waste",
           noCollections: "No collection dates found",
           noCollectionsHint: "Check the ICS URL or manual schedule settings.",
           updated: "Updated",
@@ -569,6 +703,14 @@
         };
         let messages = defaultMessages;
         let currentLanguage = "en";
+        const binLabelKeys = {
+          paper: "binPaper",
+          organic: "binOrganic",
+          recycling: "binRecycling",
+          residual: "binResidual",
+          bulky: "binBulky",
+          problem: "binProblem",
+        };
 
         const defaults = {
           color: "light",
@@ -584,9 +726,12 @@
           includeTypes: "",
           excludeTypes: "",
           daysAhead: 45,
+          typeDaysAhead: 365,
+          upcomingView: "bins",
           limit: 8,
           locale: "en-US",
           timeZone: "Europe/Berlin",
+          invertColors: false,
           showWeekStrip: true,
           showSource: true,
         };
@@ -723,30 +868,29 @@
           document.getElementById("warning").textContent = data.warning || "";
         }
 
-        function renderSchedule(data) {
+        function renderSchedule(data, settings) {
           restoreScheduleShell();
           const nextGroup = data.groups?.[0];
-          if (!nextGroup) {
+          if (!nextGroup && !data.nextByType?.length) {
             renderEmpty(data);
             return;
           }
 
-          const nextItems = nextGroup.items || [];
+          const nextItems = nextGroup?.items || [];
           const note = nextItems
             .map((item) => item.note)
             .filter(Boolean)
             .join(" | ");
-          document.getElementById("next-when").textContent = dayDistanceLabel(
-            nextGroup.daysUntil,
-          );
-          document.getElementById("next-date").textContent = formatDate(
-            nextGroup.date,
-            {
+          document.getElementById("next-when").textContent = nextGroup
+            ? dayDistanceLabel(nextGroup.daysUntil)
+            : t("noCollections");
+          document.getElementById("next-date").textContent = nextGroup
+            ? formatDate(nextGroup.date, {
               weekday: "long",
               month: "long",
               day: "numeric",
-            },
-          );
+            })
+            : "";
           document.getElementById("next-types").innerHTML = nextItems
             .map(typeChip)
             .join("");
@@ -771,15 +915,17 @@
             })
             .join("");
 
-          document.getElementById("upcoming-list").innerHTML = (
-            data.groups || []
-          )
-            .map((group, index) => {
-              const date = formatDate(group.date, {
-                month: "short",
-                day: "numeric",
-              });
-              const items = group.items || [];
+          const table = settings.upcomingView === "table";
+          const heading = document.getElementById("upcoming-label");
+          heading.dataset.i18n = table ? "upcoming" : "nextByType";
+          heading.textContent = t(heading.dataset.i18n);
+          const list = document.getElementById("upcoming-list");
+          list.classList.toggle("is-table", table);
+          const groups = data.groups || [];
+          const nextByType = data.nextByType || [];
+          list.innerHTML = table && groups.length
+            ? groups.map((group, index) => {
+              const date = formatDate(group.date, { month: "short", day: "numeric" });
               return `
                 <li class="upcoming-row${index === 0 ? " is-next" : ""}">
                   <span class="row-date">
@@ -787,17 +933,46 @@
                     <strong class="row-date-text">${escapeHtml(date)}</strong>
                   </span>
                   <span class="row-types">
-                    ${items
-                      .map(
-                        (item) =>
-                          `<span class="row-type category-${escapeHtml(item.category || "default")}"><span class="row-dot"></span><span class="row-type-label">${escapeHtml(item.type)}</span></span>`,
-                      )
-                      .join("")}
+                    ${(group.items || []).map((item) => `
+                      <span class="row-type category-${escapeHtml(item.category || "default")}">
+                        <span class="row-dot"></span>
+                        <span class="row-type-label">${escapeHtml(item.type)}</span>
+                      </span>
+                    `).join("")}
                   </span>
                 </li>
               `;
+            }).join("")
+            : !table && nextByType.length
+            ? nextByType
+            .map((item) => {
+              const date = formatDate(item.date, {
+                month: "short",
+                day: "numeric",
+                year: "numeric",
+              });
+              const label = Object.hasOwn(binLabelKeys, item.category)
+                ? t(binLabelKeys[item.category])
+                : item.type;
+              return `
+                <li class="bin-card category-${escapeHtml(item.category || "default")}">
+                  <svg class="bin-icon" viewBox="0 0 120 154" aria-hidden="true">
+                    <rect x="17" y="104" width="12" height="31" rx="5" fill="var(--pp-black)" stroke="var(--bin-outline)" stroke-width="3"/>
+                    <rect x="91" y="104" width="12" height="31" rx="5" fill="var(--pp-black)" stroke="var(--bin-outline)" stroke-width="3"/>
+                    <path class="bin-body" d="M21 37h78l-6 96q-.4 6-7 6H34q-6.6 0-7-6z" fill="var(--bin-color)" stroke="var(--bin-outline)" stroke-width="4" stroke-linejoin="round"/>
+                    <path d="M29 22l5-8h52l5 8" fill="var(--bin-color)" stroke="var(--bin-outline)" stroke-width="4" stroke-linejoin="round"/>
+                    <path d="M13 24q0-3 3-3h88q3 0 3 3v13H13z" fill="var(--bin-color)" stroke="var(--bin-outline)" stroke-width="4" stroke-linejoin="round"/>
+                    <path d="M16 30h88" fill="none" stroke="var(--bin-outline)" stroke-width="2"/>
+                  </svg>
+                  <div class="bin-details">
+                    <span class="bin-type">${escapeHtml(label)}</span>
+                    <time class="bin-date" datetime="${escapeHtml(item.date)}">${escapeHtml(date)}</time>
+                  </div>
+                </li>
+              `;
             })
-            .join("");
+            .join("")
+            : `<li class="bin-empty">${escapeHtml(t("noCollections"))}</li>`;
           document.getElementById("warning").textContent = data.warning || "";
         }
 
@@ -810,7 +985,8 @@
             getSettings(payload),
             getQuerySettings(),
           );
-          applyColorTheme(settings.color, { defaultTheme: defaults.color });
+          const blackBackground = settings.invertColors === true || settings.invertColors === "true";
+          applyColorTheme(blackBackground ? "dark" : settings.color, { defaultTheme: defaults.color });
 
           const response = await fetch(
             `./api/data?${new URLSearchParams(settings)}`,
@@ -844,7 +1020,7 @@
           document.getElementById("updated-at").textContent =
             `${t("updated")} ${formatUpdated(data.updatedAt, data.timeZone)}`;
 
-          renderSchedule(data);
+          renderSchedule(data, settings);
           fitAllText(".pp-fit", { min: 22, max: 86, step: 2 });
           fitToScreen();
           markReady({

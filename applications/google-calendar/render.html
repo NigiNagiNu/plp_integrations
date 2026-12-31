@@ -3,10 +3,98 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="paperless:epd-optimize" content='{"intent":"readable"}' />
+    <meta name="paperless:epd-optimize" content='{"intent":"readable","palette":"spectra6OriginalPalette","canvasDitherOptions":{"ditheringType":"errorDiffusion"}}' />
     <title>Google Calendar</title>
     <link rel="stylesheet" href="/assets/paperless.css?v=google-calendar-0.5.1" />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/iconoir-icons/iconoir@7.11.0/css/iconoir.css" />
+    <style>
+      .use-openmoji.openmoji-medical-ready .pp-cal-event-icon[data-icon="healthcare"] {
+        background: var(--pp-white, #fff) url("./assets/openmoji-medical.svg") center / 130% no-repeat;
+      }
+
+      .use-openmoji.openmoji-birthday-ready .pp-cal-event-icon[data-icon="birthday-cake"] {
+        background: var(--pp-white, #fff) url("./assets/openmoji-wrapped-gift.svg") center / 130% no-repeat;
+      }
+
+      .pp-cal-event-icon .iconoir-headstone {
+        display: block;
+        box-sizing: border-box;
+        width: 0.8em;
+        height: 1em;
+        border: 0.1em solid currentColor;
+        border-radius: 0.5em 0.5em 0 0;
+      }
+
+      .pp-cal-event-icon .iconoir-headstone::before {
+        content: none;
+      }
+
+      .use-openmoji.openmoji-headstone-ready .pp-cal-event-icon .iconoir-headstone {
+        width: 1em;
+        border: 0;
+        border-radius: 0;
+        background: var(--pp-white, #fff) url("./assets/openmoji-headstone.svg") center / 130% no-repeat;
+      }
+
+      .use-openmoji.openmoji-medical-ready body.dark .pp-cal-event-icon[data-icon="healthcare"],
+      .use-openmoji.openmoji-birthday-ready body.dark .pp-cal-event-icon[data-icon="birthday-cake"],
+      .use-openmoji.openmoji-headstone-ready body.dark .pp-cal-event-icon .iconoir-headstone {
+        background-color: transparent;
+        filter: drop-shadow(1px 0 var(--pp-white, #fff))
+          drop-shadow(-1px 0 var(--pp-white, #fff))
+          drop-shadow(0 1px var(--pp-white, #fff))
+          drop-shadow(0 -1px var(--pp-white, #fff));
+      }
+
+      .use-openmoji.openmoji-medical-ready .pp-cal-event-icon[data-icon="healthcare"] svg,
+      .use-openmoji.openmoji-birthday-ready .pp-cal-event-icon[data-icon="birthday-cake"] svg {
+        visibility: hidden;
+      }
+
+      .pp-cal-event:not(.has-source-color):has(.pp-cal-event-icon[data-icon="healthcare"]) {
+        --pp-cal-event-bg: var(--pp-red);
+        --pp-cal-event-fg: var(--pp-black);
+      }
+
+      .pp-cal-event:not(.has-source-color):has(.pp-cal-event-icon[data-icon="birthday-cake"]) {
+        --pp-cal-event-bg: #999900;
+        --pp-cal-event-fg: var(--pp-black);
+      }
+
+      .pp-cal-event:not(.has-source-color):has(.pp-cal-event-icon .iconoir-headstone) {
+        --pp-cal-event-bg: #b8b8b8;
+        --pp-cal-event-fg: var(--pp-black);
+      }
+
+      .pp-cal-event:not(.has-source-color):is(
+        :has(.pp-cal-event-icon[data-icon="healthcare"]),
+        :has(.pp-cal-event-icon[data-icon="birthday-cake"]),
+        :has(.pp-cal-event-icon .iconoir-headstone)
+      ) {
+        border-left: 4px solid var(--pp-cal-event-bg);
+        padding-left: 6px;
+      }
+
+      :is(.pp-cal-week-slot, .pp-cal-week-all-day) .pp-cal-event:not(.has-source-color):is(
+        :has(.pp-cal-event-icon[data-icon="healthcare"]),
+        :has(.pp-cal-event-icon[data-icon="birthday-cake"]),
+        :has(.pp-cal-event-icon .iconoir-headstone)
+      ) {
+        background: var(--pp-cal-event-bg);
+        color: var(--pp-cal-event-fg);
+        border: 1px solid var(--pp-cal-event-fg);
+      }
+
+      :is(.pp-cal-week-slot, .pp-cal-week-all-day)
+      .pp-cal-event:not(.has-source-color):is(
+        :has(.pp-cal-event-icon[data-icon="birthday-cake"]),
+        :has(.pp-cal-event-icon .iconoir-headstone)
+      )
+      :is(.pp-cal-event-title, .pp-cal-event-time, .pp-cal-event-location) {
+        background: var(--pp-white);
+        color: var(--pp-black);
+      }
+    </style>
     <script src="/assets/paperless.iife.js?v=google-calendar-0.5.1"></script>
   </head>
   <body>
@@ -35,6 +123,26 @@
       } = window.PaperlessOpenIntegration;
 
       const app = document.querySelector("#app");
+      let openMojiIconsReady;
+      function loadOpenMojiIcons() {
+        if (!openMojiIconsReady) {
+          openMojiIconsReady = Promise.all([
+            ["medical", "./assets/openmoji-medical.svg"],
+            ["birthday", "./assets/openmoji-wrapped-gift.svg"],
+            ["headstone", "./assets/openmoji-headstone.svg"],
+          ].map(async ([name, path]) => {
+            const icon = new Image();
+            icon.src = new URL(path, document.baseURI).href;
+            try {
+              await icon.decode();
+              document.documentElement.classList.add(`openmoji-${name}-ready`);
+            } catch (error) {
+              console.error(`OpenMoji ${name} icon could not be loaded:`, error);
+            }
+          }));
+        }
+        return openMojiIconsReady;
+      }
       const defaults = {
         color: "light",
         view: "agenda",
@@ -55,6 +163,7 @@
         highlightScale: 1.35,
         showLocation: true,
         showEventIcons: true,
+        eventIconSet: "openmoji",
         showEventImages: false,
         eventImageSource: "automatic",
         sampleData: false,
@@ -139,7 +248,7 @@
         return String(value || "").replace(/\s+/g, " ").trim();
       }
 
-      function mapGoogleEvent(event, messages, payload, automaticImages) {
+      function mapGoogleEvent(event, messages, payload, settings, automaticImages) {
         if (
           !isRecord(event) ||
           !isRecord(event.start) ||
@@ -148,6 +257,10 @@
         const metadata = { iconName: "" };
         const rawTitle = extractIconTokens(event.summary || messages.untitled, metadata);
         const description = extractIconTokens(event.description || "", metadata);
+        if (!metadata.iconName && settings.automaticEventIcons &&
+            /(?:^|[^\p{L}])(?:todestag|gedenktag)(?:$|[^\p{L}])/iu.test(rawTitle)) {
+          metadata.iconName = "headstone";
+        }
         return {
           id: event.id,
           ...resolveGoogleEventColors(event, payload),
@@ -276,6 +389,8 @@
           const lead = scheduled - Date.now();
           const now = rawSettings.now || (lead > 0 && lead <= 30 * 60_000 ? scheduled : undefined);
           applyColorTheme(rawSettings.color, { defaultTheme: defaults.color });
+          const useOpenMoji = rawSettings.eventIconSet !== "iconoir";
+          document.documentElement.classList.toggle("use-openmoji", useOpenMoji);
 
           const payloadEvents = extractEvents(payload);
           if (payloadEvents) {
@@ -289,7 +404,7 @@
               ? currentEvents
               : [];
           const events = sourceEvents
-            .map((event) => mapGoogleEvent(event, messages, currentColorPayload, rawSettings.eventImageSource !== "description"))
+            .map((event) => mapGoogleEvent(event, messages, currentColorPayload, settings, rawSettings.eventImageSource !== "description"))
             .filter(Boolean);
           if (settings.showEventImages && settings.view !== "year") {
             const controller = new AbortController();
@@ -310,6 +425,7 @@
             iconAliases,
           });
           await document.fonts?.ready;
+          if (useOpenMoji) await loadOpenMojiIcons();
           await waitForCalendarImages(layout);
           if (request !== renderRequest) return;
           fitCalendarLayout(layout);

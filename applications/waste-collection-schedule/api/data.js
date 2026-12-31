@@ -14,6 +14,7 @@ const DEFAULTS = {
   includeTypes: "",
   excludeTypes: "",
   daysAhead: 45,
+  typeDaysAhead: 365,
   limit: 8,
   locale: "en-US",
   timeZone: "Europe/Berlin",
@@ -76,6 +77,7 @@ function getSettings(query) {
     includeTypes: optionalStringSetting(query, "includeTypes"),
     excludeTypes: optionalStringSetting(query, "excludeTypes"),
     daysAhead: numberSetting(query, "daysAhead", 1, 370),
+    typeDaysAhead: numberSetting(query, "typeDaysAhead", 1, 370),
     limit: numberSetting(query, "limit", 1, 20),
     locale: stringSetting(query, "locale"),
     timeZone: stringSetting(query, "timeZone"),
@@ -180,14 +182,14 @@ function typeMatches(type, tokens) {
 
 function classifyType(type) {
   const value = type.toLowerCase();
+  if (/problem(?:müll|muell|mull|abfall|stoff)/.test(value)) {
+    return "problem";
+  }
   if (/(bio|organic|compost|food|gruen|grün|green|garden)/.test(value)) {
     return "organic";
   }
   if (/(paper|papier|cardboard|pappe|carton)/.test(value)) {
     return "paper";
-  }
-  if (/(yellow|gelb|recycl|plastic|wertstoff|packaging|sack|tonne)/.test(value)) {
-    return "recycling";
   }
   if (/(glass|glas)/.test(value)) {
     return "glass";
@@ -198,8 +200,14 @@ function classifyType(type) {
   if (/(hazard|schad|chemical|battery|paint)/.test(value)) {
     return "hazard";
   }
+  if (/(yellow|gelb|recycl|plastic|wertstoff|packaging|sack)/.test(value)) {
+    return "recycling";
+  }
   if (/(residual|rest|refuse|general|trash|garbage|waste|muell|müll|mull)/.test(value)) {
     return "residual";
+  }
+  if (/tonne/.test(value)) {
+    return "recycling";
   }
   return "default";
 }
@@ -605,9 +613,11 @@ export default async function handler({ query }) {
   const settings = getSettings(query);
   const today = todayKey(settings.timeZone);
   const rangeEnd = addDaysKey(today, settings.daysAhead);
+  const typeRangeEnd = addDaysKey(today, settings.typeDaysAhead);
+  const searchEnd = addDaysKey(today, Math.max(settings.daysAhead, settings.typeDaysAhead));
   const manualEvents = [
     ...parseManualDates(settings.manualDates),
-    ...parseRecurringRules(settings.recurringRules, today, rangeEnd),
+    ...parseRecurringRules(settings.recurringRules, today, searchEnd),
   ];
   let source = "manual";
   let events = manualEvents;
@@ -618,7 +628,7 @@ export default async function handler({ query }) {
     (settings.sourceMode === "ics" || settings.sourceMode === "auto")
   ) {
     try {
-      events = await fetchIcsEvents(settings, today, rangeEnd);
+      events = await fetchIcsEvents(settings, today, searchEnd);
       source = "ics";
     } catch (error) {
       if (settings.sourceMode === "ics") {
@@ -628,8 +638,18 @@ export default async function handler({ query }) {
     }
   }
 
-  const upcoming = filterEvents(events, settings, today, rangeEnd);
+  const filtered = filterEvents(events, settings, today, searchEnd);
+  const upcoming = filtered.filter((event) => diffDays(event.date, rangeEnd) >= 0);
   const groups = groupEvents(upcoming, today, settings.limit);
+  const nextByType = [];
+  const seenTypes = new Set();
+  for (const event of filtered) {
+    if (diffDays(event.date, typeRangeEnd) < 0) break;
+    const key = event.type.toLowerCase();
+    if (seenTypes.has(key)) continue;
+    seenTypes.add(key);
+    nextByType.push({ ...event, daysUntil: diffDays(today, event.date) });
+  }
 
   return {
     title: settings.title,
@@ -651,6 +671,7 @@ export default async function handler({ query }) {
         }
       : null,
     groups,
+    nextByType,
     week: buildWeekStrip(upcoming, today),
   };
 }
